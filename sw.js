@@ -1,6 +1,7 @@
-/* Brick Balls launcher only: do not cache or proxy external Blogger game. */
-const CACHE='bv-brickballs-launcher-v1';
-const ASSETS=['./','./index.html','./install.html','./launch.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/apple-touch-icon.png'];
-self.addEventListener('install',evt=>{evt.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',evt=>{evt.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',evt=>{if(evt.request.method!=='GET')return; const u=new URL(evt.request.url); if(u.origin!==self.location.origin)return;evt.respondWith(caches.match(evt.request).then(cached=>cached||fetch(evt.request)))});
+const CACHE='bv-brickblast-2.0.0',OLD_PREFIX='bv-brickblast-';
+const CORE=['./index.html','./style.css','./app.js','./engine.js','./install.html','./install.js','./launch.html','./launch.js','./manifest.webmanifest','./icons/icon-180.png','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./thumbnail.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(p=>new Request(p,{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(OLD_PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!u.href.startsWith(self.registration.scope))return;const clean=new URL(u.pathname,u.origin).href;if(!CORE.some(p=>new URL(p,self.registration.scope).href===clean)&&u.href!==self.registration.scope)return;
+ e.respondWith(caches.open(CACHE).then(async c=>{let cacheKey=u.href===self.registration.scope?new URL('index.html',self.registration.scope).href:clean;let hit=await c.match(cacheKey);if(hit)return hit;try{let r=await fetch(e.request);if(r.ok)await c.put(cacheKey,r.clone());return r;}catch(err){if(e.request.mode==='navigate'){let page=await c.match(new URL('index.html',self.registration.scope).href);if(page)return page;}throw err;}}));
+});

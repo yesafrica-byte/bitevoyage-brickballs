@@ -1,0 +1,788 @@
+
+@keyframes pulseGlow {
+  0%,100% { transform:scale(1); filter:brightness(1); }
+  50% { transform:scale(1.06); filter:brightness(1.12); }
+}
+
+/* Hover 효과 */
+#cta-domestic a:hover{
+  background:#02b351;
+  transform:translateY(-2px) scale(1.06);
+  box-shadow:0 6px 20px rgba(3,199,90,0.6);
+}
+
+
+#rb32-wrap{
+  --ink:#0f172a; --sub:#64748b; --bd:#e7eef7; --card:#fff;
+  --bg1:#f8fafc; --bg2:#f1f5f9;
+  --blue:#38bdf8; --green:#22c55e; --amber:#f59e0b; --red:#ef4444;
+  --r:18px; --admin:260px;
+
+  /* UI inset for top HUD (PC/Mobile safe) */
+  --ui-inset: 12px;
+}
+
+#rb32-wrap{
+  max-width: 860px; margin:0 auto; padding:14px 14px 18px;
+  font-family: system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans KR","Pretendard",Segoe UI,Roboto,Arial,sans-serif;
+  color:var(--ink);
+}
+.rb32-title{ text-align:center; margin:10px 0 4px; font-weight:950; letter-spacing:-.02em; }
+.rb32-sub{ text-align:center; margin:0 0 10px; color:var(--sub); }
+
+.rb32-pills{
+  display:flex;
+  gap:10px;
+  justify-content:center;
+  flex-wrap:wrap;
+  margin:14px 0 10px;
+}
+
+.rb32-pill{
+  position:relative;
+  display:flex; align-items:baseline; gap:8px; padding:10px 12px; border-radius:999px;
+  background:#fff; border:1px solid var(--bd); box-shadow:0 10px 26px rgba(15,23,42,.06);
+}
+.rb32-pill .k{ font-size:12px; color:var(--sub); font-weight:900; }
+.rb32-pill .v{ font-size:16px; font-weight:950; }
+.rb32-pill .d{
+  font-size:12px;
+  color:#64748b;
+  font-weight:800;
+  opacity:.88;
+}
+
+.rb32-pill-live{
+  background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(34,197,94,.12));
+  border-color:rgba(56,189,248,.28);
+}
+.rb32-pill-today{
+  border-color:rgba(56,189,248,.42);
+  box-shadow:
+    0 18px 46px rgba(56,189,248,.18),
+    0 18px 46px rgba(34,197,94,.14);
+  background:linear-gradient(135deg,rgba(56,189,248,.12),rgba(34,197,94,.10));
+}
+.rb32-pill-today .badge{
+  position:absolute; right:-6px; top:-8px;
+  background:linear-gradient(135deg,var(--blue),var(--green));
+  color:#fff; font-weight:950; font-size:11px;
+  padding:5px 8px; border-radius:999px;
+  box-shadow:0 12px 26px rgba(34,197,94,.18),0 12px 26px rgba(56,189,248,.14);
+}
+
+.rb32-ad{
+  min-height:var(--admin); margin:14px 0; background:#fff; border:1px solid var(--bd);
+  border-radius:16px; overflow:hidden; box-shadow:0 10px 28px rgba(15,23,42,.06);
+}
+.rb32-game{ margin-top:6px; }
+
+  
+/* CTA zone must live OUTSIDE shell */
+.rb32-cta-hint-wrap,
+.rb32-ctarow,
+.rb32-diff,
+.rb32-turn{
+  position:relative;
+  z-index:2;
+}
+  
+  
+.rb32-shell{
+  position:relative;
+  margin:0 auto;
+  width:100%;
+  border-radius:var(--r);
+  overflow:hidden;
+  border:1px solid var(--bd);
+  background:linear-gradient(180deg,var(--bg1),var(--bg2));
+  box-shadow:0 18px 44px rgba(15,23,42,.08);
+  overscroll-behavior: contain;
+  -webkit-user-select:none;
+  user-select:none;
+
+  padding:0;
+  line-height:0;
+
+  display:flex;          /* 🔒 기준선 고정 */
+  flex-direction:column; /* 🔒 하단 흔들림 차단 */
+}
+
+
+
+
+#rb32-canvas{
+  width:100%;
+  height:100%;
+  display:block;
+  touch-action:none;
+
+  margin-bottom:0; /* 🔒 제거 */
+}
+
+
+
+.rb32-topui{
+  position:absolute;
+  top:calc(var(--ui-inset, 14px));
+  right:8px;
+  display:flex;
+  gap:8px;
+  z-index:9;
+  pointer-events:auto;
+}
+
+/* ✅ PC 시각 보정 */
+@media (min-width: 1024px){
+  .rb32-topui{
+    transform: scale(1.14);
+    transform-origin: right top;
+  }
+}
+
+
+
+.rb32-ic{
+  width:38px; height:38px; display:grid; place-items:center;
+  background:rgba(255,255,255,.92);
+  border:1px solid #e2e8f0;
+  border-radius:12px;
+  cursor:pointer;
+  box-shadow:0 8px 20px rgba(15,23,42,.10);
+  font-size:18px;
+  line-height:1;
+  user-select:none;
+}
+
+@media (min-width:1024px){
+  .rb32-ic{
+    width:44px;
+    height:44px;
+    font-size:20px;
+  }
+}
+
+.rb32-ic:active{ transform:scale(.98); }
+
+/* CTA-anchored hint */
+.rb32-cta-hint-wrap{
+  display:flex;
+  justify-content:center;
+  margin:10px 0 6px;
+}
+
+.rb32-hint{
+  background:rgba(15,23,42,.92);
+  color:#fff;
+  border-radius:999px;
+  padding:9px 16px;
+
+  font-weight:950;
+  font-size:clamp(12px, 2.8vw, 14px);
+  line-height:1;
+
+  white-space:nowrap;
+  max-width:calc(100% - 32px);
+  overflow:hidden;
+  text-overflow:ellipsis;
+
+  box-shadow:0 16px 36px rgba(15,23,42,.32);
+  pointer-events:none;
+}
+
+
+
+.rb32-toast{
+  position:absolute; left:50%; top:14px; transform:translateX(-50%);
+  background:rgba(15,23,42,.90); color:#fff; border-radius:999px;
+  padding:8px 12px; font-size:13px; font-weight:950; z-index:10;
+  box-shadow:0 14px 34px rgba(15,23,42,.25);
+}
+
+.rb32-ctarow{
+  display:flex;
+  gap:10px;
+  justify-content:center;
+  align-items:center;
+  margin:0 0 8px;      /* ✅ 기본은 당기지 않음 */
+  transform:none;      /* ✅ 기본은 당기지 않음 */
+  flex-wrap:wrap;
+}
+
+
+  
+.rb32-between .rb32-ctarow{
+  transform:translateY(-6px);  /* ✅ Next Turn 상태에서만 캔버스 쪽으로 밀착 */
+}
+
+  
+  
+
+
+
+.rb32-cta{
+  border:none; border-radius:16px; padding:14px 18px; font-size:15.5px; font-weight:950;
+  cursor:pointer; color:#fff; transition:transform .12s ease, filter .12s ease, opacity .12s ease;
+  display:inline-flex; align-items:center; justify-content:center; text-align:center;
+}
+.rb32-cta:active{ transform:scale(.985); }
+.rb32-cta[disabled]{ opacity:.55; cursor:not-allowed; filter:saturate(.7); }
+.rb32-cta-main{
+  width:100%;
+  max-width:360px;
+  background:linear-gradient(135deg,var(--blue),var(--green));
+  box-shadow:
+    0 10px 26px rgba(34,197,94,.22),
+    0 -6px 18px rgba(34,197,94,.18); /* ⬅ 위쪽 그림자 */
+}
+
+.rb32-cta-next{
+  width:100%; max-width:360px;
+  background:linear-gradient(135deg,rgba(245,158,11,1),rgba(239,68,68,1));
+  box-shadow:0 18px 44px rgba(239,68,68,.18),0 18px 44px rgba(245,158,11,.16);
+}
+.rb32-pulse{ animation:rbPulse 1.25s ease-in-out infinite; }
+@keyframes rbPulse{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-1px);} }
+
+.rb32-diff{ display:flex; gap:10px; justify-content:center; margin:10px 0 10px; flex-wrap:wrap; }
+.rb32-dbtn{
+  padding:8px 14px; border-radius:999px; border:1px solid #e5e7eb; background:#fff;
+  font-weight:950; font-size:13.5px; cursor:pointer;
+  transition:transform .14s ease, box-shadow .14s ease;
+  box-shadow:0 6px 16px rgba(15,23,42,.06); user-select:none;
+}
+.rb32-dbtn:hover{ transform:translateY(-1px); box-shadow:0 12px 26px rgba(15,23,42,.10); }
+.rb32-dbtn.active{
+  color:#fff; border-color:transparent;
+  background:linear-gradient(135deg,var(--blue),var(--green));
+  box-shadow:0 14px 34px rgba(34,197,94,.20),0 14px 34px rgba(56,189,248,.18);
+}
+.rb32-dbtn[data-d="relax"].active{ background:linear-gradient(135deg,#a7f3d0,#34d399); }
+.rb32-dbtn[data-d="challenge"].active{ background:linear-gradient(135deg,#fb7185,#ef4444); }
+
+.rb32-turn{
+  background:var(--card); border:1px solid var(--bd); border-radius:16px;
+  padding:10px 12px; margin:10px 0 10px;
+  box-shadow:0 10px 26px rgba(15,23,42,.06);
+}
+.rb32-turn .row{ display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; font-size:14.5px; }
+.rb32-turn .mini{ margin-top:6px; font-size:12.8px; color:#475569; }
+
+.rb32-share{
+  background:linear-gradient(180deg,#f8fafc,#fff);
+  border-radius:18px; padding:14px 12px; text-align:center;
+  border:1px solid var(--bd); box-shadow:0 12px 28px rgba(15,23,42,.06);
+}
+.rb32-share .head{ display:flex; flex-direction:column; gap:4px; margin-bottom:10px; }
+.rb32-share .head span{ color:var(--sub); font-size:12.8px; }
+.rb32-share .btns{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+
+.rb32-btn{
+  border-radius:999px; border:1px solid #cbd5e1; background:#fff;
+  padding:10px 14px; font-weight:950; cursor:pointer; min-width:132px;
+  transition:transform .12s ease, box-shadow .12s ease;
+  box-shadow:0 8px 18px rgba(15,23,42,.07);
+}
+.rb32-btn:active{ transform:scale(.985); }
+.rb32-btn-ghost{ background:transparent; box-shadow:none; }
+.rb32-btn-prime{
+  color:#fff; border-color:transparent;
+  background:linear-gradient(135deg,rgba(56,189,248,1),rgba(34,197,94,1));
+  box-shadow:0 14px 34px rgba(34,197,94,.18),0 14px 34px rgba(56,189,248,.16);
+}
+
+.rb32-modal{
+  position:fixed; inset:0; background:rgba(15,23,42,.48);
+  display:none; place-items:center; padding:18px; z-index:99999;
+}
+  
+  @media (max-width:420px){
+  .rb32-modal{
+    padding:10px;
+  }
+}
+
+.rb32-modal:not([hidden]){ display:grid; }
+.rb32-card{
+  width:min(560px,100%); background:#fff; border-radius:20px;
+  border:1px solid var(--bd); box-shadow:0 28px 90px rgba(15,23,42,.25); overflow:hidden;
+}
+  
+@media (max-width:420px){
+  .rb32-card{
+    margin-top:6vh;
+  }
+}
+  
+#rb32-wrap .mhead{ display:flex; align-items:center; justify-content:space-between; padding:12px 14px;
+  background:linear-gradient(180deg,#f8fafc,#fff); border-bottom:1px solid var(--bd); }
+  
+@media (max-width:420px){
+  #rb32-wrap .mhead{
+    padding:10px 12px;
+  }
+}
+  
+.rb32-x{
+  width:36px; height:36px; border-radius:12px; border:1px solid #e2e8f0; background:#fff;
+  cursor:pointer; font-size:20px; line-height:1;
+}
+#rb32-wrap .kpis{ padding:14px; display:grid; gap:10px; }
+#rb32-wrap .kpi{ border:1px solid var(--bd); border-radius:16px; padding:12px; }
+#rb32-wrap .kpi .k{ color:var(--sub); font-size:12.5px; margin-bottom:4px; font-weight:900; }
+#rb32-wrap .kpi .v{ font-size:18px; font-weight:950; }
+#rb32-wrap .kpi .d{ font-size:12.4px; color:#475569; font-weight:900; opacity:.9; }
+#rb32-wrap .kpi .v.small{ font-size:13.5px; opacity:.86; }
+#rb32-wrap .bars{ padding:0 14px 14px; display:grid; gap:10px; }
+#rb32-wrap .brow{ display:grid; grid-template-columns:70px 1fr 78px; gap:10px; align-items:center; font-size:13px; color:#334155; }
+#rb32-wrap .brow .bar{ height:12px; border-radius:999px; background:#f1f5f9; border:1px solid rgba(148,163,184,.35); overflow:hidden; }
+#rb32-wrap .brow .bar i{ display:block; height:100%; width:0%; border-radius:999px; background:linear-gradient(135deg,rgba(56,189,248,1),rgba(34,197,94,1)); }
+#rb32-wrap .brow .bar2 i{ background:linear-gradient(135deg,rgba(245,158,11,1),rgba(239,68,68,1)); }
+#rb32-wrap .mfoot{ padding:12px 14px; border-top:1px solid var(--bd); text-align:right; }
+
+@media (min-width:900px){ .rb32-ad{ min-height:280px; } }
+@media (max-width:420px){
+  #rb32-wrap{ padding:12px; }
+  .rb32-ic{ width:36px; height:36px; }
+  .rb32-cta-main,.rb32-cta-next{ max-width:340px; }
+  #rb32-wrap .brow{ grid-template-columns:62px 1fr 74px; }
+
+  #rb32-wrap{ --ui-inset: 8px; }
+}
+
+  
+/* =========================
+   HERO VISIBILITY UPGRADE
+   ========================= */
+
+#rb32-wrap .hero-head{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  margin:8px 0 12px;
+  text-align:center;
+}
+
+#rb32-wrap .hero-title{
+  font-size:clamp(26px, 6vw, 38px);
+  font-weight:1000;
+  letter-spacing:-.025em;
+  line-height:1.05;
+}
+
+#rb32-wrap .hero-sub{
+  font-size:clamp(13px, 3.2vw, 16px);
+  font-weight:900;
+  color:#64748b;
+}
+
+#rb32-wrap .hero-badges{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-top:6px;
+}
+
+#rb32-wrap .hero-badges .badge{
+  padding:6px 12px;
+  font-size:12px;
+  font-weight:950;
+  border-radius:999px;
+  color:#fff;
+  line-height:1;
+  box-shadow:0 10px 26px rgba(0,0,0,.18);
+}
+
+#rb32-wrap .badge-today{
+  background:linear-gradient(135deg,#38bdf8,#22c55e);
+}
+#rb32-wrap .badge-best{
+  background:linear-gradient(135deg,#6366f1,#60a5fa);
+}
+#rb32-wrap .badge-live{
+  background:linear-gradient(135deg,#f59e0b,#ef4444);
+}
+
+/* 모바일 간격 보정 */
+@media (max-width:420px){
+  #rb32-wrap .hero-head{ margin:6px 0 10px; }
+}
+  
+  
+.rb32-balls-hud{
+  display:inline-flex;
+  align-items:center;
+  padding:0 10px;
+  height:38px;
+  font-weight:950;
+  font-size:12.5px;
+  border-radius:12px;
+  background:rgba(255,255,255,.88);
+  border:1px solid #e2e8f0;
+  box-shadow:0 8px 20px rgba(15,23,42,.10);
+  white-space:nowrap;
+}
+
+  
+  /* =========================================================
+   MOBILE HUD SAFE PADDING (ENHANCED)
+   ========================================================= */
+@media (max-width: 768px) {
+  .rb32-hud {
+padding-left: max(20px, env(safe-area-inset-left));
+padding-right: max(20px, env(safe-area-inset-right));
+
+    box-sizing: border-box;
+  }
+}
+
+  
+  @media (max-width: 768px) {
+  .rb32-hud {
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+
+    margin-left: 6px;
+    margin-right: 6px;
+
+    box-sizing: border-box;
+  }
+}
+
+  
+  
+/* 🎯 Hit milestone colors (subtle, no animation) */
+.hit-m1k{
+  background:rgba(56,189,248,.18);
+  border-color:rgba(56,189,248,.45);
+}
+.hit-m10k{
+  background:rgba(34,197,94,.20);
+  border-color:rgba(34,197,94,.45);
+}
+.hit-m100k{
+  background:rgba(245,158,11,.22);
+  border-color:rgba(245,158,11,.5);
+}
+.hit-m1m{
+  background:rgba(239,68,68,.22);
+  border-color:rgba(239,68,68,.55);
+}
+  
+  
+/* Next Turn 상태에서는 turn 카드가 CTA 밀지 않게 */
+.rb32-between .rb32-turn{
+  display:none;
+}
+
+  
+  /* Next Turn 상태에서도 CTA를 캔버스에 밀착 */
+.rb32-between .rb32-cta-hint-wrap{
+  margin-bottom:-14px;
+}
+
+
+
+/* =========================================================
+   V3.3 MOBILE SAFE TOOLBAR / NO LOGIC CHANGES
+   The fixed aspect-ratio canvas is left untouched.
+   ========================================================= */
+#rb32-wrap,
+#rb32-wrap * { box-sizing: border-box; }
+#rb32-wrap { width:100%; min-width:0; }
+#rb32-wrap .hero-head .separator { max-width:100%; min-width:0; }
+#rb32-wrap .hero-head img { display:block; width:auto; max-width:100%; height:auto; margin:0 auto; border-radius:14px; }
+#rb32-wrap .rb32-game { position:relative; min-width:0; }
+#rb32-wrap .rb32-topui {
+  position:relative !important;
+  inset:auto !important;
+  right:auto !important;
+  top:auto !important;
+  transform:none !important;
+  transform-origin:center center !important;
+  display:flex !important;
+  flex-wrap:wrap !important;
+  justify-content:center !important;
+  align-items:center !important;
+  align-content:center;
+  width:100% !important;
+  max-width:620px;
+  min-height:48px;
+  gap:7px !important;
+  margin:0 auto 10px !important;
+  padding:8px 8px !important;
+  border:1px solid #e1e9f2;
+  border-radius:16px;
+  background:linear-gradient(120deg, #f8fbff, #f1f7ff);
+  box-shadow:0 10px 28px rgba(15,23,42,.06);
+  z-index:2;
+}
+#rb32-wrap .rb32-topui .rb32-balls-hud {
+  flex:0 0 auto;
+  min-width:76px;
+  max-width:100%;
+  height:40px;
+  padding:0 9px;
+  justify-content:center;
+  font-size:clamp(11px, 3vw, 13px);
+  line-height:1.15;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+#rb32-wrap .rb32-topui .rb32-ic {
+  flex:0 0 42px;
+  width:42px !important;
+  height:42px !important;
+  font-size:19px;
+  line-height:1;
+  padding:0;
+  touch-action:manipulation;
+}
+#rb32-wrap .rb32-topui .rb32-ic:focus-visible,
+#rb32-wrap .rb33-install-button:focus-visible,
+#rb32-wrap .rb33-jump:focus-visible {
+  outline:3px solid #0b73e0;
+  outline-offset:3px;
+}
+#rb32-wrap .rb33-jump-row { display:flex; justify-content:center; margin:12px auto 6px; }
+#rb32-wrap .rb33-jump { display:inline-flex; align-items:center; gap:6px; min-height:44px;
+  padding:10px 18px; border:1px solid #bed9ef; border-radius:999px; color:#065f8f;
+  background:#edf8ff; text-decoration:none; font-size:14px; font-weight:850; text-align:center; }
+#rb32-wrap #rb32-game { scroll-margin-top:20px; }
+#rb32-wrap .rb33-install { display:grid; grid-template-columns:56px minmax(0, 1fr); gap:10px 12px;
+  align-items:center; margin:16px 0 22px; padding:18px; background:linear-gradient(135deg,#effbff,#edf9f2);
+  border:1px solid #cce9ed; border-radius:20px; box-shadow:0 12px 28px rgba(15,23,42,.05); }
+#rb32-wrap .rb33-install-icon { display:grid; place-items:center; width:54px; height:54px;
+  font-size:30px; background:#fff; border-radius:16px; border:1px solid #cfdfeb; }
+#rb32-wrap .rb33-install-copy { display:grid; gap:5px; min-width:0; line-height:1.45; }
+#rb32-wrap .rb33-install-copy strong { font-size:17px; color:#103451; }
+#rb32-wrap .rb33-install-copy span { font-size:13px; color:#49667d; overflow-wrap:anywhere; }
+#rb32-wrap .rb33-install-button { grid-column:1/-1; display:flex; align-items:center; justify-content:center;
+  min-height:50px; border-radius:14px; padding:11px 14px; color:#fff;
+  background:linear-gradient(120deg,#087cb3,#07815c); font-weight:850; font-size:15px;
+  text-align:center; text-decoration:none; }
+@media(max-width:390px){
+  #rb32-wrap .rb32-topui { gap:6px !important; padding:8px 6px !important; }
+  #rb32-wrap .rb32-topui .rb32-balls-hud { min-width:70px; height:38px; padding:0 8px; }
+  #rb32-wrap .rb32-topui .rb32-ic { width:40px !important; height:40px !important; flex-basis:40px; }
+  #rb32-wrap .rb33-install { padding:14px; }
+}
+@media (prefers-reduced-motion:reduce){
+  #rb32-wrap .rb33-jump { scroll-behavior:auto; }
+}
+
+/* =============================================================
+   V3.6 TOP SAFE-AREA HUD: actual fix for visual gap
+   The game uses TOP=92 logical units before the first playable row.
+   Put existing controls in that already-empty upper strip.
+   NO change to physics, camera transform, pointer mapping or storage.
+   ============================================================= */
+#rb32-wrap .rb32-shell { position: relative; isolation: isolate; }
+#rb32-wrap .rb32-shell > .rb32-toast {
+  position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  max-width:calc(100% - 24px);
+  white-space:normal; text-align:center; line-height:1.3;
+  pointer-events:none;
+  z-index:30;
+}
+#rb32-wrap .rb32-shell > .rb32-topui {
+  position:absolute !important;
+  inset:5px 5px auto 5px !important;
+  top:5px !important;
+  right:5px !important;
+  bottom:auto !important;
+  left:5px !important;
+  z-index:20 !important;
+  width:auto !important;
+  max-width:none !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:3px 4px !important;
+  transform:none !important;
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  justify-content:center !important;
+  align-items:center !important;
+  gap:clamp(2px, .6vw, 6px) !important;
+  border-radius:12px;
+  background:rgba(246,250,255,.93);
+  box-shadow:0 3px 10px rgba(15,23,42,.07);
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+}
+#rb32-wrap .rb32-shell > .rb32-topui .rb32-balls-hud {
+  flex:1 1 0 !important;
+  min-width:0 !important;
+  max-width:none !important;
+  width:0 !important;
+  height:clamp(28px,3.5vw,36px) !important;
+  padding:0 2px !important;
+  font-size:clamp(9px, 1.8vw, 12px) !important;
+  line-height:1 !important;
+  letter-spacing:-.035em;
+  overflow:hidden;
+  text-overflow:clip;
+  box-shadow:0 2px 7px rgba(15,23,42,.06);
+}
+#rb32-wrap .rb32-shell > .rb32-topui .rb32-ic {
+  flex:0 0 clamp(28px, 3.5vw, 36px) !important;
+  width:clamp(28px, 3.5vw, 36px) !important;
+  height:clamp(28px, 3.5vw, 36px) !important;
+  padding:0 !important;
+  font-size:clamp(15px,1.8vw,18px) !important;
+  border-radius:9px;
+  box-shadow:0 2px 7px rgba(15,23,42,.06);
+}
+@media (max-width:599px) {
+  #rb32-wrap .rb32-shell > .rb32-topui {
+    inset:3px 3px auto 3px !important;
+    top:3px !important; right:3px !important; left:3px !important;
+    padding:2px 2px !important;
+    gap:2px !important;
+  }
+  #rb32-wrap .rb32-shell > .rb32-topui .rb32-balls-hud {
+    height:36px !important;
+    font-size:clamp(10.5px,3vw,12.5px) !important;
+  }
+  #rb32-wrap .rb32-shell > .rb32-topui .rb32-ic {
+    flex:0 0 36px !important; width:36px !important; height:36px !important;
+    font-size:17px !important;
+  }
+}
+@media (max-width:350px) {
+  #rb32-wrap .rb32-shell > .rb32-topui .rb32-ic {
+    flex-basis:30px !important; width:30px !important; height:32px !important; font-size:15px !important;
+  }
+  #rb32-wrap .rb32-shell > .rb32-topui .rb32-balls-hud {
+    height:32px !important; font-size:10px !important;
+  }
+}
+
+
+
+/* ============================================================
+   BiteVoyage Brick Balls V3.5 — Stats modal COMPACT r1
+   ONLY presentation: no changes to game, scores, save keys, ads.
+   ============================================================ */
+#rb32-modal {
+  box-sizing: border-box;
+  padding: 10px;
+}
+#rb32-modal .rb32-card {
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  max-height: 78vh; /* fallback for older browsers */
+  max-height: min(78dvh, 580px);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#rb32-modal .mhead {
+  flex: 0 0 auto;
+  padding: 10px 13px;
+  min-height: 44px;
+  box-sizing: border-box;
+  gap: 10px;
+}
+#rb32-modal .mhead strong {
+  min-width: 0;
+  font-size: clamp(14px, 3.6vw, 16px);
+  line-height: 1.3;
+}
+#rb32-modal .rb32-x {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+}
+#rb32-modal .kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px 12px 8px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#rb32-modal .kpi {
+  min-width: 0;
+  border-radius: 12px;
+  padding: 10px;
+}
+#rb32-modal .kpi:nth-child(3) {
+  grid-column: 1 / -1;
+}
+#rb32-modal .kpi .k {
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+#rb32-modal .kpi .v {
+  font-size: 18px;
+  line-height: 1.3;
+}
+#rb32-modal .kpi .d {
+  font-size: 11.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+#rb32-modal .kpi .v.small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+#rb32-modal #rb32-m-hist {
+  max-height: 62px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+#rb32-modal .bars {
+  flex: 0 0 auto;
+  gap: 6px;
+  padding: 4px 12px 10px;
+}
+#rb32-modal .brow {
+  grid-template-columns: 48px minmax(0, 1fr) 45px;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+#rb32-modal .brow .bar { height: 9px; }
+#rb32-modal .brow b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#rb32-modal .mfoot {
+  flex: 0 0 auto;
+  padding: 9px 12px;
+}
+#rb32-modal #rb32-clear {
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+}
+@media (max-width: 420px) {
+  #rb32-modal .rb32-card {
+    max-height: 74vh;
+    max-height: min(74dvh, 520px);
+    margin-top: 0;
+  }
+  #rb32-modal .kpis { padding: 8px 10px 7px; gap: 7px; }
+  #rb32-modal .kpi { padding: 8px; }
+  #rb32-modal .kpi .d { font-size: 11px; }
+  #rb32-modal .bars { padding: 2px 10px 8px; }
+  #rb32-modal .brow { grid-template-columns: 44px minmax(0, 1fr) 38px; gap: 6px; }
+  #rb32-modal .mfoot { padding: 8px 10px; }
+}
+@media (max-height: 580px) {
+  #rb32-modal .rb32-card { max-height: 90vh; max-height: 90dvh; }
+  #rb32-modal .kpis { padding-top: 6px; padding-bottom: 5px; }
+  #rb32-modal #rb32-m-hist { max-height: 40px; }
+}
