@@ -8,7 +8,7 @@ let pref={mode:'blast',diff:'easy',sound:true,haptic:false,lowfx:matchMedia('(pr
 if(!E.MODES[pref.mode])pref.mode='classic';if(!E.DIFF[pref.diff])pref.diff='easy';
 let records=storage.get(REC,{});if(!records||typeof records!=='object'||Array.isArray(records))records={};
 let saved=storage.get(SAVE,null),s=E.valid(saved)?saved:E.make(pref.mode,pref.diff);let runs=storage.get(RUNS,{});if(!runs||typeof runs!=='object'||Array.isArray(runs))runs={};const queryMode=new URLSearchParams(location.search).get('mode');if(parent!==window)document.body.classList.add('embed');
-let paused=s.phase==='play',keys=new Set(),time=performance.now(),acc=0,lastSave=0,lastHUD='',lastNotice='',lastFX=0,ac=null,pendingConfirm=null,wasPaused=false,parentH=0,lastLayoutW=0,lastLayoutH=0;
+let paused=s.phase==='play',keys=new Set(),time=performance.now(),acc=0,lastSave=0,lastHUD='',lastNotice='',lastFX=0,ac=null,pendingConfirm=null,wasPaused=false,parentH=0,parentAvail=0,lastLayoutW=0,lastLayoutH=0,lastLayoutAvail=0,lastFit=false;
 let modeHelp={classic:'기본 반사판 액션 · 클래식 벽돌 배치',blast:'공 3개로 시작 · 멀티볼과 파워업 강화',maze:'벽돌 통로와 강화 블록을 노리는 전략 모드',endless:'끝없이 이어지는 스테이지 · 개인 최고 기록',zen:'목숨 제한 없이 벽돌을 깨는 편안한 모드'};
 const powerNames={split:'멀티볼',plus:'추가볼',bomb:'폭탄',wide:'확장',pierce:'관통',shield:'보호막',laser:'레이저',slow:'감속',magnet:'자석'};
 const glyph={split:'×3',plus:'+5',bomb:'✹',wide:'↔',pierce:'↟',shield:'◇',laser:'⚡',slow:'❄',magnet:'◎'};
@@ -20,7 +20,7 @@ function snapshot(st=s){return JSON.parse(JSON.stringify({...st,fx:[]}));}
 function persistRuns(){const dates=Object.keys(runs).filter(k=>k.includes('|daily|')).sort((a,b)=>b.localeCompare(a));for(const k of dates.slice(14))delete runs[k];return storage.set(RUNS,runs);}
 if(E.valid(saved)&&!E.valid(runs[key(saved)])){runs[key(saved)]=snapshot(saved);persistRuns();}
 function save(){publish();runs[key(s)]=snapshot();const ok=persistRuns();storage.set(SAVE,snapshot());storage.set(CFG,pref);if(!ok)$('status').textContent='저장 공간이 부족하여 진행 저장에 실패했습니다.';}
-function requestScroll(){if(parent!==window)parent.postMessage({type:'bv-brick-scroll',version:2,revision:'2.1.0'},'*');}
+function requestScroll(reason='navigate'){if(parent!==window)parent.postMessage({type:'bv-brick-scroll',version:2,revision:'2.1.1',reason},'*');}
 function settings(open){$('settings').hidden=!open;$('menu').setAttribute('aria-expanded',String(open));}
 function levels(){const r=rec();let max=Math.min(100,Math.max(1,Number(r.unlocked)||1,s.stage));$('level').replaceChildren();let list=s.daily||s.mode==='endless'?[s.stage]:Array.from({length:max},(_,i)=>i+1);for(let i of list){let o=document.createElement('option');o.value=i;o.textContent=i+'단계'+(r.stars?.[i]?' · '+'★'.repeat(r.stars[i]):'');$('level').append(o);}$('level').value=String(s.stage);$('level').disabled=!!s.daily||s.mode==='endless';}
 function selectUI(){document.querySelectorAll('#modes button').forEach(b=>{const active=b.dataset.mode===s.mode&&!s.daily;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});$('diff').value=s.diff;$('modeHelp').textContent=s.daily?'오늘의 도전 · '+s.daily:modeHelp[s.mode];$('daily').setAttribute('aria-pressed',String(!!s.daily));levels();}
@@ -33,7 +33,7 @@ function switchRun(mode,d=s.diff,daily='',lv=1,shouldScroll=true){
 }
 for(const [m,n] of Object.entries(E.MODES)){let b=document.createElement('button');b.type='button';b.dataset.mode=m;b.textContent=n;b.onclick=()=>switchRun(m,s.diff,'',1);$('modes').append(b);}
 function fresh(mode=s.mode,d=s.diff,lv=s.stage,daily=s.daily){useState(E.make(mode,d,lv,daily));}
-function beginPlaying(scroll=true){paused=false;settings(false);E.launch(s);lastHUD='';renderOverlay();paintHUD();save();if(scroll)requestScroll();canvas.focus({preventScroll:true});}
+function beginPlaying(scroll=true){paused=false;settings(false);E.launch(s);lastHUD='';renderOverlay();paintHUD();save();if(scroll)requestScroll('start');canvas.focus({preventScroll:true});}
 function askRestart(action,text){
  if(pendingConfirm)return;wasPaused=paused;pause(true);pendingConfirm=action;$('confirmText').textContent=text||'현재 선택한 게임을 새로 시작합니다. 개인 최고 기록은 유지됩니다.';const q=$('confirmDialog');if(typeof q.showModal==='function')q.showModal();else q.setAttribute('open','');
 }
@@ -41,7 +41,7 @@ function finishConfirm(yes){if(!pendingConfirm)return;let action=pendingConfirm;
 function startSettings(){const action=()=>{fresh();beginPlaying(true);};if(s.started&&!['clear','over'].includes(s.phase))askRestart(action);else action();}
 function start(){
  if(pendingConfirm||$('recordDialog').open||$('shareDialog').open)return;
- if(paused){paused=false;settings(false);lastHUD='';renderOverlay();paintHUD();save();canvas.focus({preventScroll:true});return;}
+ if(paused){paused=false;settings(false);lastHUD='';renderOverlay();paintHUD();save();requestScroll('start');canvas.focus({preventScroll:true});return;}
  if(s.phase==='clear'){const done=(s.stage>=100&&s.mode!=='endless')||s.daily;const score=s.score,m=s.mode,d=s.diff;if(done){fresh(m,d,1,'');return;}fresh(m,d,s.stage+1,s.daily);if(m==='endless')s.score=score;beginPlaying(true);return;}
  if(s.phase==='over'){fresh();beginPlaying(true);return;}
  if(s.phase==='play'){E.launch(s);paintHUD();return;}beginPlaying(!s.started);
@@ -70,14 +70,42 @@ $('records').onclick=()=>{pause(true);let el=$('recordList');el.replaceChildren(
 function move(e){let r=canvas.getBoundingClientRect();s.target=E.clamp((e.clientX-r.left)/r.width*E.W,0,E.W);}
 canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')canvas.setPointerCapture(e.pointerId);move(e);audio();canvas.focus({preventScroll:true});});canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||canvas.hasPointerCapture(e.pointerId))move(e);});
 window.addEventListener('keydown',e=>{if($('recordDialog').open||$('shareDialog').open||pendingConfirm)return;if(/INPUT|SELECT|BUTTON/.test(document.activeElement?.tagName)&&e.key!=='Escape')return;const k=e.key.toLowerCase();if(['arrowleft','arrowright','a','d',' ','p','escape'].includes(k)){e.preventDefault();keys.add(k);if(!e.repeat&&k===' '){audio();start();}if(!e.repeat&&(k==='p'||k==='escape'))pause();}});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>{keys.clear();});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);save();}});window.addEventListener('pagehide',save);
-function layout(force=false){let w=$('app').clientWidth||window.innerWidth||480;let h=(document.fullscreenElement||parent===window)?(window.visualViewport?.height||window.innerHeight||800):(parentH||800);h=E.clamp(Math.round(h),260,1400);
- if(!force&&Math.abs(w-lastLayoutW)<3&&Math.abs(h-lastLayoutH)<(s.phase==='play'&&!paused?110:18))return;
- lastLayoutW=w;lastLayoutH=h;document.documentElement.style.setProperty('--bb-vh',h+'px');
- let short=w>=540&&h<540,wide=w>=720&&!short&&h<=w*1.15;document.body.classList.toggle('fit-landscape',short);document.body.classList.toggle('fit-wide',wide);document.body.classList.toggle('fit-portrait',!short&&!wide);}
-window.addEventListener('message',e=>{if(e.source!==parent||!['https://www.bitevoyage.com','https://bitevoyage.com',location.origin].includes(e.origin))return;let d=e.data;if(d?.type==='bv-brick-pause')pause(true);if(d?.type==='bv-brick-select'&&E.MODES[d.mode])switchRun(d.mode,s.diff,'',1,false);if(d?.type==='bv-brick-viewport'&&Number.isFinite(d.height)){parentH=d.height;layout();}});
-window.addEventListener('resize',()=>layout());document.addEventListener('fullscreenchange',()=>layout(true));
+// Keep physics coordinates fixed; fit the rendered board to the usable outer viewport.
+function layout(force=false){
+ const app=$('app'),w=app.clientWidth||window.innerWidth||480;
+ const standalone=!!document.fullscreenElement||parent===window;
+ const h=E.clamp(Math.round(standalone?(window.visualViewport?.height||window.innerHeight||800):(parentH||800)),180,1600);
+ const available=E.clamp(Math.round(standalone?h:(parentAvail||h-135)),100,h);
+ const fit=w>=440||!!document.fullscreenElement;
+ const dw=Math.abs(w-lastLayoutW),dh=h-lastLayoutH,da=available-lastLayoutAvail;
+ const playing=s.phase==='play'&&!paused;
+ // Never ignore a real shrink; suppress small toolbar-driven growth during a rally.
+ if(!force&&fit===lastFit&&dw<3&&Math.abs(dh)<(playing&&dh>=0?100:12)&&Math.abs(da)<(playing&&da>=0?100:12))return;
+ lastLayoutW=w;lastLayoutH=h;lastLayoutAvail=available;lastFit=fit;
+ const doc=document.documentElement;
+ doc.style.setProperty('--bb-vh',h+'px');
+ const short=w>=540&&h<540;
+ const wide=w>=600&&!short&&(h<=w*1.15||available<w*1.04);
+ document.body.classList.toggle('fit-landscape',short);
+ document.body.classList.toggle('fit-wide',wide);
+ document.body.classList.toggle('fit-portrait',!short&&!wide);
+ document.body.classList.toggle('fit-viewport',fit);
+ if(!fit)return; // Preserve the established narrow-phone portrait layout.
+ const board=$('board'),top=Math.max(0,board.getBoundingClientRect().top-app.getBoundingClientRect().top);
+ const side=short||wide;
+ // Include the visible status strip and buttons where there is room, but prioritize the paddle.
+ const remaining=available-top-14;
+ const reserve=!side&&remaining>=335?70:0;
+ const widthLimit=w-(side?(short?202:221):20);
+ const maxWidth=short?440:590;
+ const target=Math.max(80,Math.floor(Math.min(maxWidth,widthLimit,(remaining-reserve)*480/620)));
+ doc.style.setProperty('--bb-fitboard-w',target+'px');
+ document.body.classList.toggle('fit-compact',short||target<260);
+}
+window.addEventListener('message',e=>{if(e.source!==parent||!['https://www.bitevoyage.com','https://bitevoyage.com',location.origin].includes(e.origin))return;let d=e.data;if(d?.type==='bv-brick-pause')pause(true);if(d?.type==='bv-brick-select'&&E.MODES[d.mode])switchRun(d.mode,s.diff,'',1,false);if(d?.type==='bv-brick-viewport'&&Number.isFinite(d.height)){parentH=d.height;parentAvail=Number.isFinite(d.availableHeight)&&d.availableHeight>0?d.availableHeight:0;layout();}});
+window.addEventListener('resize',()=>layout());window.visualViewport?.addEventListener('resize',()=>layout());document.addEventListener('fullscreenchange',()=>layout(true));
 function resize(){let r=canvas.getBoundingClientRect(),d=Math.min(pref.lowfx?1.5:2.5,devicePixelRatio||1);let w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}draw();}
-new ResizeObserver(resize).observe(canvas);let ph=0;new ResizeObserver(()=>{layout();if(parent===window||document.fullscreenElement)return;let h=Math.ceil(document.getElementById('app').getBoundingClientRect().height);if(Math.abs(h-ph)>1){ph=h;parent.postMessage({type:'bv-brick-height',height:h,version:2,revision:'2.1.0'},'*');}}).observe($('app'));
+new ResizeObserver(resize).observe(canvas);let ph=0;new ResizeObserver(()=>{layout();if(parent===window||document.fullscreenElement)return;let h=Math.ceil(document.getElementById('app').getBoundingClientRect().height);if(Math.abs(h-ph)>1){ph=h;parent.postMessage({type:'bv-brick-height',height:h,version:2,revision:'2.1.1'},'*');}}).observe($('app'));
 let brickSprites=new Map();const themes=[['#132e42','#0b192a','#07121c'],['#252044','#15182f','#080c21'],['#423331','#201f22','#101216'],['#123c50','#112537','#081820'],['#422131','#261c24','#110f18'],['#12423a','#162d3c','#0a1327']];function theme(){return Math.floor(((s.stage-1)%100)/17);}
 function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);}
 function sprite(b){let k=theme()+'|'+b.color+'|'+b.kind+'|'+b.hp;let im=brickSprites.get(k);if(im)return im;im=document.createElement('canvas');im.width=90;im.height=60;let c=im.getContext('2d');c.scale(2.75,2.75);let [hi,mid,lo]=palettes[(b.color+theme())%6];if(b.kind==='boss')[hi,mid,lo]=['#fff0b4','#bb7b48','#754b6d'];let g=c.createLinearGradient(0,0,0,20);g.addColorStop(0,hi);g.addColorStop(.23,mid);g.addColorStop(1,lo);c.fillStyle='#0005';rr(c,1,2,30,18,2.8);c.fill();c.fillStyle=g;rr(c,0,0,30,18,2.8);c.fill();c.strokeStyle='#ffffff65';c.lineWidth=.7;rr(c,.7,.7,28.6,16.6,2.5);c.stroke();c.fillStyle='#ffffff85';c.fillRect(3,2,24,1.3);c.fillStyle='#ffffff24';c.fillRect(4,4,22,2);c.fillStyle='#00000026';c.fillRect(3,15,24,2);if(b.kind==='burst'||b.hp>1){c.fillStyle='#0b1627b8';c.font='bold 10px system-ui';c.textAlign='center';c.fillText(b.kind==='burst'?'✦':b.hp,15,12.5);}brickSprites.set(k,im);return im;}
@@ -94,6 +122,6 @@ function tick(t){let dt=Math.min(.05,(t-time)/1000);time=t;const before=s.phase;
  if(s.phase!==before){save();renderOverlay();$('status').textContent=s.phase==='clear'?'스테이지 완료':s.phase==='over'?'게임 종료':'공 재발사';beep(s.phase==='clear'?900:220);}if(s.broken>lastFX){if(t-lastNotice>70||typeof lastNotice!=='number'){beep(400+Math.min(500,s.combo*15));if(pref.haptic)navigator.vibrate?.(8);lastNotice=t;}if([10,25,50,100].some(k=>s.combo>=k&&s.combo-(s.broken-lastFX)<k)){s.notice='COMBO '+s.combo+'!';s.noticeTime=1.1;beep(880);}lastFX=s.broken;}else if(s.broken<lastFX)lastFX=s.broken;
  if(t-lastSave>1600){lastSave=t;if(s.started)save();}draw();paintHUD();requestAnimationFrame(tick);}
 if(E.MODES[queryMode])switchRun(queryMode,s.diff,'',1,false);selectUI();toggles();settings(false);renderOverlay();paintHUD();layout(true);resize();requestAnimationFrame(tick);
-if(parent!==window)parent.postMessage({type:'bv-brick-ready',version:2,revision:'2.1.0'},'*');
+if(parent!==window)parent.postMessage({type:'bv-brick-ready',version:2,revision:'2.1.1'},'*');
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();
